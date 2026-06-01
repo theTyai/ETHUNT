@@ -1,7 +1,7 @@
-scapy==2.5.0
-pandas==2.1.1
-python-dateutil==2.8.2
-rich
-geoip2
-flask
-flask-socketio
+scapy>=2.5
+geoip2>=4.7
+flask>=3.0
+flask-socketio>=5.3
+simple-websocket>=1.0
+rich>=13.0
+pytest>=7.4
