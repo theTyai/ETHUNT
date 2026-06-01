@@ -1,5 +1,13 @@
-./voip_trace.log
-./past-trials
-./call_data.jsonl
-./.venv
-./__pycache__
+# Case data and secrets: never commit these
+phonotrace.db*
+phonotrace.log*
+.phonotrace.key
+voip_trace.log
+call_data.jsonl
+*.pcap
+*.pcapng
+
+past-trials/
+.venv/
+__pycache__/
+.pytest_cache/
