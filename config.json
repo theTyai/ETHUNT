@@ -1,0 +1,8 @@
+{
+  "site": {"name": "Bhopal", "country": "IN", "lat": 23.21, "lon": 77.4},
+  "trusted_infrastructure": [],
+  "alerts": {
+    "webhook_url": "",
+    "min_level": "high"
+  }
+}
