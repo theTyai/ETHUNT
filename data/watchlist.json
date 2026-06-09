@@ -1,0 +1,12 @@
+{
+  "ips": [],
+  "uris": [],
+  "user_agents": [
+    {"value": "friendly-scanner", "label": "SIPVicious scanner", "category": "scanner", "source": "SIPVicious default user agent"},
+    {"value": "sipvicious", "label": "SIPVicious scanner", "category": "scanner", "source": "public tool name"},
+    {"value": "sipcli", "label": "sipcli dialler, common in toll-fraud attempts", "category": "scanner", "source": "public tool name"},
+    {"value": "pplsip", "label": "pplsip scanner", "category": "scanner", "source": "public tool name"},
+    {"value": "sip-scan", "label": "sip-scan scanner", "category": "scanner", "source": "public tool name"},
+    {"value": "sundayddr", "label": "sundayddr SIP scanning worm", "category": "scanner", "source": "public tool name"}
+  ]
+}
