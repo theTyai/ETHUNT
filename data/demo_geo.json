@@ -1,0 +1,8 @@
+[
+  {"network": "10.20.0.0/16", "label": "Bhopal, India (demo)", "country": "IN", "lat": 23.2, "lon": 77.4},
+  {"network": "192.0.2.0/25", "label": "Singapore (demo)", "country": "SG", "lat": 1.35, "lon": 103.8},
+  {"network": "192.0.2.128/25", "label": "Frankfurt, Germany (demo)", "country": "DE", "lat": 50.1, "lon": 8.7},
+  {"network": "203.0.113.0/25", "label": "Sao Paulo, Brazil (demo)", "country": "BR", "lat": -23.5, "lon": -46.6},
+  {"network": "203.0.113.128/25", "label": "Toronto, Canada (demo)", "country": "CA", "lat": 43.7, "lon": -79.4},
+  {"network": "198.51.100.0/24", "label": "Sydney, Australia (demo)", "country": "AU", "lat": -33.9, "lon": 151.2}
+]

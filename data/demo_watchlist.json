@@ -1,0 +1,9 @@
+{
+  "ips": [
+    {"value": "203.0.113.66", "label": "DEMO fraud gateway", "category": "fraud", "source": "demo data"},
+    {"value": "203.0.113.200", "label": "DEMO Tor relay", "category": "tor", "source": "demo data"}
+  ],
+  "uris": [
+    {"value": "bad.example", "label": "DEMO suspicious domain", "category": "fraud", "source": "demo data"}
+  ]
+}
