@@ -1,113 +1,81 @@
 #!/usr/bin/env python3
-import sys
-import threading
+"""PhonoTrace terminal view. Try it with:  python main.py --demo"""
+import time
 from datetime import datetime
 
+from rich.console import Console, Group
 from rich.live import Live
-from rich.table import Table
-from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
+from rich.table import Table
 from rich.text import Text
-from scapy.all import get_if_list
 
-# Import the core sniffing and analysis logic
 import core
 
-# --- UI Specific Globals ---
-console = Console()
-recent_events = core.deque(maxlen=50)
+STYLE = {"critical": "bold red", "high": "red", "medium": "yellow", "low": "dim"}
 
-# --- Define UI Callback Functions ---
-def handle_new_or_update(data):
-    # This function is not strictly needed for the TUI as it redraws everything,
-    # but it's good practice to have placeholders.
-    pass
 
-def handle_remove(data):
-    # The core logic handles removing from active_calls, the UI will just redraw.
-    pass
+def clock(seconds: float) -> str:
+    m, s = divmod(int(seconds), 60)
+    return f"{m}:{s:02d}"
 
-def handle_new_alert(data):
-    now = datetime.now().isoformat()
-    evt = {"time": now, "event": data['event'], "details": data['details'], "severity": data['severity']}
-    with core.lock:
-        recent_events.append(evt)
 
-def handle_stun_mapped(data):
-    now = datetime.now().isoformat()
-    evt = {"time": now, "event": "STUN-MAPPED", "details": data, "severity": "info"}
-    with core.lock:
-        recent_events.append(evt)
+def risk(rec: dict) -> Text:
+    return Text(f"{rec['score']} {rec['level']}", style=STYLE[rec["level"]])
 
-# --- Register Callbacks with the Core Engine ---
-core.on_new_flow = handle_new_or_update
-core.on_update_flow = handle_new_or_update
-core.on_remove_flow = handle_remove
-core.on_new_alert = handle_new_alert
-core.on_stun_mapped = handle_stun_mapped
 
-# --- UI Rendering (Largely Unchanged) ---
-def render_ui():
-    flows_table = Table(title="[bold cyan]Active VoIP Flows[/bold cyan]", expand=True)
-    flows_table.add_column("Flow")
-    flows_table.add_column("Location", max_width=35)
-    flows_table.add_column("Proto")
-    flows_table.add_column("Direction")
-    flows_table.add_column("Mapped")
-    flows_table.add_column("Age (s)", justify="right")
+def party(p: dict) -> str:
+    # escape(): SIP fields come from the network and must not act as rich markup
+    who = p["ip"] if not p["uri"] or p["uri"].startswith("ID-") else f"{p['uri']}\n{p['ip']}"
+    return escape(f"{who} ({p['location']['label']})")
 
-    now = core.time.time()
-    with core.lock:
-        # We now read from core.active_calls
-        for flow, meta in core.active_calls.items():
-            ip1, ip2 = flow[0][0], flow[1][0]
-            loc1 = "Bhopal, India"
-            loc2 = core.get_geoip_location(ip2)
-            location_str = f"[green]{loc1}[/green] <-> [yellow]{loc2}[/yellow]"
-            flow_str = f"{ip1}:{flow[0][1]} <-> {ip2}:{flow[1][1]}"
-            proto = meta.get("proto", "-")
-            direction = meta.get("direction", "-")
-            mapped = f"{meta['mapped']['ip']}:{meta['mapped']['port']}" if meta.get("mapped") else "-"
-            age = int(now - meta.get("first_seen", now))
-            flows_table.add_row(flow_str, location_str, proto, direction, mapped, str(age))
 
-    ev_lines = []
-    for e in list(recent_events)[-15:]:
-        sev, line = e.get("severity", "info"), f"{e['time']} {e['event']} {e['details']}"
-        style = {"warning": "yellow", "error": "red"}.get(sev, "cyan")
-        ev_lines.append(Text(line, style=style))
-    ev_panel = Panel(Text("\n").join(ev_lines) if ev_lines else Text("No events yet"),
-                     title="Recent Events", border_style="magenta", height=12)
+def render(s: dict) -> Group:
+    info, st = s["session"], s["stats"]
+    head = Text(f"Case {info['case_id']}  |  {info['source']} ({info['state']})  |  "
+                f"{st['packets']:,} packets  |  {st['calls']} calls  |  {st['alerts']} alerts")
+    calls = Table(title="Calls in progress", expand=True)
+    for name in ("Caller", "Callee", "State", "Signalling", "Encryption"):
+        calls.add_column(name)
+    calls.add_column("Time", justify="right")
+    calls.add_column("Risk")
+    for c in s["active"][:12]:
+        calls.add_row(party(c["caller"]), party(c["callee"]), c["state"], escape(c["signalling"]),
+                      c["encryption"], clock(c["duration"]), risk(c))
+    people = Table(title="Suspicious parties", expand=True)
+    for name in ("Party", "Location", "Calls out / in", "Why", "Risk"):
+        people.add_column(name)
+    for e in s["entities"][:8]:
+        people.add_row(escape(e["key"]), e["location"]["label"],
+                       f"{e['calls_made']} / {e['calls_received']}",
+                       ", ".join(r["title"] for r in e["reasons"]), risk(e))
+    lines = Text()
+    for a in s["alerts"][:10]:
+        lines.append(datetime.fromtimestamp(a["ts"]).strftime("%H:%M:%S  "), "dim")
+        lines.append(f"{a['level']:<9}", STYLE[a["level"]])
+        lines.append(f"{a['title']}: {a['detail']}\n")
+    return Group(head, calls, people, Panel(lines or Text("No alerts yet"), title="Alerts"))
 
-    layout = Table.grid(expand=True)
-    layout.add_row(flows_table)
-    layout.add_row(ev_panel)
-    return layout
 
-# --- Main UI Thread ---
 def main():
-    ifaces = get_if_list()
-    print("[*] Available interfaces:")
-    for i, iface in enumerate(ifaces):
-        print(f"  {i}: {iface}")
-    
-    choice = input("\n[?] Enter interface index, name, or 'all': ").strip()
-    iface = ifaces[int(choice)] if choice.isdigit() else choice
-    iface = None if choice == "all" else iface
-
-    console.print(f"[*] Starting VoIP Trace TUI on: {iface if iface else 'ALL INTERFACES'}")
-    
-    # The core sniffer now takes the cleanup function as an argument
-    core.start_sniffer(iface, core.cleanup_and_detect_anomalies)
-
+    args = core.build_parser("PhonoTrace terminal view").parse_args()
+    trace = core.open_session(args)
+    console = Console()
+    trace.start()
     try:
-        with Live(render_ui(), refresh_per_second=1, screen=False, vertical_overflow="visible") as live:
+        with Live(render(trace.snapshot()), console=console, refresh_per_second=2) as live:
             while True:
-                core.time.sleep(1)
-                live.update(render_ui())
+                time.sleep(1)
+                snap = trace.snapshot()
+                live.update(render(snap))
+                if snap["session"]["state"].startswith(("finished", "failed", "stopped")):
+                    break
+        console.print(f"Analysis {snap['session']['state']}", markup=False)
     except KeyboardInterrupt:
-        console.print("\n[red][!] Stopped by user[/red]")
-        sys.exit(0)
+        console.print("Stopped.")
+    finally:
+        trace.stop()
+
 
 if __name__ == "__main__":
     main()
