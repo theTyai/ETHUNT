@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in to PhonoTrace</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login">
+  <form method="post">
+    <h1>PhonoTrace</h1>
+    <p class="soft">Authorised investigators only. What you open, reveal and export is recorded under your name.</p>
+    <label>Name or badge number <input name="operator" autocomplete="username" required autofocus></label>
+    <label>Access code <input name="code" type="password" autocomplete="off" required></label>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <button class="primary">Sign in</button>
+  </form>
+</body>
+</html>
